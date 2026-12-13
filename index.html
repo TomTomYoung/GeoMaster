@@ -1,81 +1,146 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GeoMaster</title>
-  <style>
-    :root { color-scheme: light; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e2e8f0; color: #0f172a; }
-    button, input, textarea { font: inherit; }
-    .app { display: grid; grid-template-rows: 58px 1fr; width: 100%; height: 100%; }
-    header { display: flex; align-items: center; gap: 18px; padding: 0 18px; background: #0f172a; color: white; }
-    header h1 { margin: 0; font-size: 18px; letter-spacing: .04em; }
-    header p { margin: 0; color: #94a3b8; font-size: 13px; }
-    main { min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr) 280px; gap: 1px; background: #cbd5e1; }
-    aside { min-height: 0; overflow: auto; background: white; padding: 14px; }
-    .canvas-wrap { min-width: 0; min-height: 0; position: relative; background: #f8fafc; }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-    h2 { margin: 4px 0 10px; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: .08em; }
-    .tool-list { display: grid; gap: 7px; }
-    .tool, .action { border: 1px solid #cbd5e1; background: white; color: #0f172a; border-radius: 8px; padding: 9px 10px; text-align: left; cursor: pointer; }
-    .tool:hover, .action:hover { border-color: #64748b; }
-    .tool.active { background: #2563eb; border-color: #2563eb; color: white; }
-    .section { margin-bottom: 20px; }
-    .switch { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; }
-    .actions { display: grid; gap: 7px; }
-    .status { position: absolute; left: 14px; bottom: 14px; background: rgb(15 23 42 / .88); color: white; border-radius: 8px; padding: 8px 11px; font-size: 12px; pointer-events: none; }
-    textarea { width: 100%; min-height: 320px; resize: vertical; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
-    .meta { font-size: 13px; color: #475569; margin-bottom: 10px; }
-    @media (max-width: 850px) { main { grid-template-columns: 150px 1fr; } .right { display: none; } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoMaster ｜ 平面作図</title>
+<style>
+:root{font:14px/1.5 system-ui,"Yu Gothic UI",sans-serif;color:#163d49;background:#eef3f3;--ink:#153d4a;--accent:#007065;--rule:#cbd9dc}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+body{min-height:100dvh}
+header,.bar,label,footer,.row,.title{display:flex;align-items:center;gap:8px}
+header{background:var(--ink);padding:10px 2vw;color:white;flex-wrap:wrap}
+h1{font-size:20px;letter-spacing:.015em;margin-right:auto}
+h1 span{color:#94ead4}
+h2{font-size:16px;margin-right:auto}
+button,select,input,textarea{font:inherit;color:inherit;min-width:0;border:1px solid var(--rule);background:white;border-radius:7px;padding:7px 10px}
+button,select{cursor:pointer}
+button{font-size:13px;font-weight:600}
+button:hover:enabled,select:hover{border-color:var(--accent)}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #efa638;outline-offset:1px}
+header button{background:#234c5b;border-color:#58808c}
+header .primary{background:#a8f3dc;color:#123d42}
+header button:hover:enabled{border-color:#baffe9}
+main{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) 300px;gap:14px;max-width:1800px;margin:auto;padding:14px}
+section,aside,dialog{border:1px solid var(--rule);background:white;border-radius:12px;min-width:0;overflow:hidden}
+.bar,footer{padding:10px;flex-wrap:wrap}
+.bar{border-bottom:1px solid var(--rule)}
+#tools{display:flex;gap:5px;flex-wrap:wrap}
+#tools button{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 11px}
+svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[aria-pressed=true],.primary{color:white;background:var(--accent);border-color:var(--accent)}
+#tools+label{margin-left:auto}
+label{gap:4px;font-size:13px;white-space:nowrap}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+#wrap{height:clamp(370px,calc(100dvh - 238px),1050px);position:relative}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#zoom{position:absolute;bottom:10px;right:10px;display:flex;gap:4px;align-items:center;background:white;border:1px solid var(--rule);border-radius:9px;padding:3px}
+#zoom button{border:none;padding:5px 10px}
+#zoom button:hover:enabled{background:#ecf3f5}
+#zoomText{font-size:13px;min-width:48px;text-align:center}
+#status{flex:1;min-width:160px}
+footer{border-top:1px solid var(--rule);font-size:13px}
+#cursor,small,.note{color:#4d6875;font-size:13px}
+aside{padding:16px;align-self:start}
+#objects{width:100%;margin:12px 0 6px}
+#info{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-height:46px;color:var(--accent)}
+#fields{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#fields label{display:grid}
+#fields input{width:100%}
+.row{flex-wrap:wrap;margin:9px 0}
+.row button,.row select{flex:auto;max-width:100%}
+#delete,#clear{color:#a03d25}
+hr{border:0;border-top:1px solid var(--rule);margin:15px 0}
+#other{width:100%;margin-top:7px}
+.note{line-height:1.75;margin-top:10px}
+dialog{color:inherit;width:min(95%,580px);max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#112f3e9c}
+textarea{width:100%;height:40vh;resize:vertical;font:13px/1.5 monospace;margin-top:10px}
+#feedback{color:#a03d25;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:960px){
+ main{grid-template-columns:1fr}
+ #wrap{height:clamp(300px,55dvh,600px)}
+}
+@media(max-width:350px){header{column-gap:3px}header button{font-size:12px;padding:6px 5px}header h1{font-size:15px}}
+@media(max-width:610px){
+ main{padding:6px;gap:7px}
+ header{padding:8px;gap:5px}
+ h1{font-size:16px}
+ .bar,footer{padding:7px;gap:5px}
+ #tools{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;gap:3px}
+ #tools button{flex-direction:column;gap:1px;font-size:12px;padding:5px 0;white-space:nowrap}
+ #wrap{height:clamp(288px,48dvh,460px)}
+ #tools+label{margin-left:0}
+ .bar #cancel{margin-left:auto}
+ #cursor{display:none}
+ aside{padding:11px}
+ button{padding:7px}
+ select,input{font-size:16px}
+}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header>
-      <h1>GeoMaster</h1>
-      <p>HTML + JavaScript geometry workbench</p>
-    </header>
-    <main>
-      <aside>
-        <section class="section">
-          <h2>Tools</h2>
-          <div class="tool-list">
-            <button class="tool active" data-tool="point" data-label="Point">Point</button>
-            <button class="tool" data-tool="segment" data-label="Segment">Segment</button>
-            <button class="tool" data-tool="line" data-label="Line">Line</button>
-            <button class="tool" data-tool="ray" data-label="Ray">Ray</button>
-            <button class="tool" data-tool="circle" data-label="Circle">Circle</button>
-            <button class="tool" data-tool="pan" data-label="Pan">Pan</button>
-          </div>
-        </section>
-        <section class="section">
-          <h2>View</h2>
-          <label class="switch"><input id="toggle-grid" type="checkbox" checked> Grid</label>
-          <label class="switch"><input id="toggle-snap" type="checkbox" checked> Snap</label>
-        </section>
-        <section class="section">
-          <h2>Actions</h2>
-          <div class="actions">
-            <button class="action" id="undo">Undo</button>
-            <button class="action" id="reset-view">Reset view</button>
-            <button class="action" id="clear">Clear</button>
-          </div>
-        </section>
-      </aside>
-      <div class="canvas-wrap">
-        <canvas id="geometry-canvas"></canvas>
-        <div class="status">Tool: <span id="status">Point</span> · wheel: zoom · right/middle drag: pan</div>
-      </div>
-      <aside class="right">
-        <h2>Scene</h2>
-        <div class="meta">Objects: <strong id="object-count">0</strong></div>
-        <textarea id="json-output" readonly></textarea>
-        <button class="action" id="copy-json" style="width:100%;margin-top:8px">Copy JSON</button>
-      </aside>
-    </main>
+<header><h1>Geo<span>Master</span></h1>
+ <button id="sample">作例</button><button id="undo">戻す</button><button id="redo">進む</button>
+ <button class="primary" id="file">保存・読込</button>
+</header>
+<main>
+<section aria-label="作図">
+  <div class="bar">
+    <div id="tools">
+      <button data-tool="select"><svg viewBox="0 0 24 24"><path d="M4 3l16 10-7 1-4 7Z"/></svg>選択</button>
+      <button data-tool="point"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>点</button>
+      <button data-tool="segment"><svg viewBox="0 0 24 24"><path d="M6 18L18 6"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg>線分</button>
+      <button data-tool="line"><svg viewBox="0 0 24 24"><path d="M2 22L22 2M2 16v6h6M16 2h6v6"/></svg>直線</button>
+      <button data-tool="ray"><svg viewBox="0 0 24 24"><path d="M6 18L22 2M16 2h6v6"/><circle cx="5" cy="19" r="2"/></svg>半直線</button>
+      <button data-tool="circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l6-6"/></svg>円</button>
+      <button data-tool="pan"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>移動</button>
+    </div>
+    <label><input id="toggle-grid" type="checkbox" checked>方眼</label>
+    <label><input id="toggle-snap" type="checkbox" checked>吸着</label>
+    <button id="cancel" disabled>中止</button>
   </div>
-  <script type="module" src="./src/app.js"></script>
+  <div id="wrap">
+    <canvas id="geometry-canvas" aria-label="作図面"></canvas>
+    <div id="zoom"><button id="out" aria-label="縮小">−</button><span id="zoomText"></span><button id="in" aria-label="拡大">＋</button>
+      <button id="fit">全体</button><button id="reset-view">原点</button>
+    </div>
+  </div>
+  <footer><span id="status" role="status"></span><span id="cursor"></span></footer>
+</section>
+<aside>
+  <div class="title"><h2>図形 <span id="object-count"></span></h2><button id="clear">全消去</button></div>
+  <select aria-label="図形一覧" id="objects"></select>
+  <p id="info"></p>
+  <form id="edit" hidden>
+    <div id="fields"></div>
+    <div class="row"><button class="primary">数値を反映</button><button type="button" id="delete">削除</button></div>
+  </form>
+  <div id="construction" hidden>
+    <hr>
+    <h2>補助作図</h2>
+    <div class="row"><button id="midpoint">中点を打つ</button></div>
+    <select id="other" aria-label="組み合わせる図形"></select>
+    <div class="row"><button id="cross">交点</button><button id="parallel">平行線</button><button id="perpendicular">垂線</button></div>
+    <p class="note">線や円と組み合わせて交点を、点を選んでその点を通る平行線・垂線を作れます。作図した時点の位置で固定されます。</p>
+  </div>
+  <hr>
+  <p class="note">方眼の基本間隔は25です。吸着をオンにすると近くの端点や中心、格子点に揃います。2本指またはホイールで拡大・縮小、右ドラッグで移動できます。</p>
+  <p class="note">ページを閉じる前に、続きはJSONで保存してください。</p>
+</aside>
+</main>
+<dialog id="files">
+  <div class="title"><h2>保存・読込</h2><button id="close">閉じる</button></div>
+  <div class="row"><button id="save" class="primary">JSON保存</button><button id="svg">SVG保存</button><button id="load">JSONを開く</button></div>
+  <p class="note">JSONにはすべての図形が入ります。SVGは今の表示範囲を方眼・軸なしで書き出します。</p>
+  <input id="upload" type="file" accept=".json,application/json" hidden>
+  <textarea id="json-output" spellcheck="false" aria-label="図形のJSON"></textarea>
+  <div class="row"><button id="copy-json">JSONコピー</button><button id="apply">入力したJSONを反映</button></div>
+  <p id="feedback" role="status"></p>
+</dialog>
+<script type="module" src="src/app.js"></script>
 </body>
 </html>
